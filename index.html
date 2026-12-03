@@ -26,6 +26,15 @@ window.__lunaPathLabel = function () {
   var URL_C = 'https://luna-clicks.luna-astrolog.workers.dev/c';
   try {
     var P = new URLSearchParams(location.search);
+    // D-263: ссылка закупа у блогеров (метка igb_… и другие посевы). Переход считаем отдельно (/b прокладки), в учёт
+    // Meta не берём, даже если Instagram дописал fbclid: иначе люди блогера ушли бы в пиксель и в таблицу агентства
+    var own = P.get('start') || (window.__lunaPathLabel ? window.__lunaPathLabel() : '');
+    if (/^(igb|tgb|tgc|mxp)_[A-Za-z0-9_-]+$/.test(own)) {
+      var b = JSON.stringify({ label: own, page_url: location.href.split('#')[0] });
+      try { if (navigator.sendBeacon && navigator.sendBeacon(URL_C.replace(/\/c$/, '/b'), new Blob([b], { type: 'text/plain' }))) return; } catch (e) {}
+      try { fetch(URL_C.replace(/\/c$/, '/b'), { method: 'POST', body: b, keepalive: true, mode: 'no-cors' }); } catch (e) {}
+      return;
+    }
     var fbclid = P.get('fbclid') || '';
     if (!fbclid && !P.get('utm_content')) return;
     var start = P.get('start') || '';
